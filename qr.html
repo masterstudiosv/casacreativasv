@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Studio — Escanea y Crea</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&family=Josefin+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  :root{
+    --azul-950:#0b1e3d;
+    --azul-800:#1447a3;
+    --azul-700:#1b5bd1;
+    --azul-600:#2f6fe4;
+    --azul-500:#4f8bf5;
+    --azul-200:#c9deff;
+    --azul-100:#e7f1ff;
+    --azul-50:#f4f9ff;
+    --blanco:#ffffff;
+    --gris-900:#1f2937;
+    --gris-500:#6b7280;
+    --sombra: 0 10px 30px rgba(20, 71, 163, 0.15);
+    --radio: 20px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Josefin Sans', sans-serif;
+    background: radial-gradient(circle at top left, var(--azul-100), var(--azul-50) 55%, #ffffff 100%);
+    color:var(--gris-900);
+    padding:32px 16px 80px;
+  }
+
+  h1, h2, h3, .titulo-app{
+    font-family:'Changa One', cursive;
+    letter-spacing:0.5px;
+  }
+
+  .contenedor{
+    max-width:980px;
+    margin:0 auto;
+  }
+
+  header.app-header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+
+  header.app-header h1{
+    font-size:clamp(2rem, 5vw, 2.8rem);
+    color:var(--azul-800);
+    margin:0 0 8px;
+  }
+
+  header.app-header p{
+    color:var(--gris-500);
+    font-size:1.05rem;
+    margin:0;
+  }
+
+  /* Tabs */
+  .tabs{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+  }
+
+  .tab-btn{
+    font-family:'Changa One', cursive;
+    font-size:1.05rem;
+    padding:14px 28px;
+    border-radius:999px;
+    border:2px solid var(--azul-200);
+    background:var(--blanco);
+    color:var(--azul-700);
+    cursor:pointer;
+    transition:all .2s ease;
+    box-shadow: 0 4px 12px rgba(20,71,163,0.08);
+  }
+
+  .tab-btn:hover{
+    border-color:var(--azul-500);
+    transform: translateY(-2px);
+  }
+
+  .tab-btn.activo{
+    background: linear-gradient(135deg, var(--azul-700), var(--azul-500));
+    color:#fff;
+    border-color:transparent;
+    box-shadow: var(--sombra);
+  }
+
+  .panel{
+    display:none;
+    animation: aparecer .35s ease;
+  }
+  .panel.activo{ display:block; }
+
+  @keyframes aparecer{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .tarjeta{
+    background:var(--blanco);
+    border-radius:var(--radio);
+    box-shadow:var(--sombra);
+    padding:28px;
+    margin-bottom:24px;
+    border:1px solid var(--azul-100);
+  }
+
+  .tarjeta h2{
+    color:var(--azul-800);
+    font-size:1.4rem;
+    margin-top:0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .subtexto{
+    color:var(--gris-500);
+    font-size:.92rem;
+    margin-top:-8px;
+    margin-bottom:18px;
+  }
+
+  /* ---- Escáner ---- */
+  .opciones-escaneo{
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+
+  .boton{
+    font-family:'Josefin Sans', sans-serif;
+    font-weight:600;
+    font-size:1rem;
+    padding:13px 22px;
+    border-radius:14px;
+    border:none;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+
+  .boton:active{ transform: scale(0.97); }
+
+  .boton-primario{
+    background: linear-gradient(135deg, var(--azul-700), var(--azul-500));
+    color:#fff;
+    box-shadow: 0 6px 16px rgba(47,111,228,0.35);
+  }
+  .boton-primario:hover{ box-shadow: 0 8px 20px rgba(47,111,228,0.5); }
+
+  .boton-secundario{
+    background:var(--azul-100);
+    color:var(--azul-800);
+    border:1.5px solid var(--azul-200);
+  }
+  .boton-secundario:hover{ background:var(--azul-200); }
+
+  .boton-fantasma{
+    background:transparent;
+    color:var(--azul-700);
+    border:1.5px dashed var(--azul-300, var(--azul-500));
+  }
+
+  .boton:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+  }
+
+  input[type="file"]{ display:none; }
+
+  #video-contenedor{
+    position:relative;
+    width:100%;
+    max-width:420px;
+    margin:0 auto 18px;
+    border-radius:18px;
+    overflow:hidden;
+    background:#0b1e3d;
+    display:none;
+  }
+
+  #video-contenedor.visible{ display:block; }
+
+  #video{
+    width:100%;
+    display:block;
+  }
+
+  .marco-escaneo{
+    position:absolute;
+    inset:15%;
+    border:3px solid var(--azul-500);
+    border-radius:16px;
+    box-shadow: 0 0 0 2000px rgba(11,30,61,0.35);
+    pointer-events:none;
+  }
+
+  .resultado-escaneo{
+    background:var(--azul-50);
+    border:1.5px solid var(--azul-200);
+    border-radius:16px;
+    padding:18px 20px;
+    margin-top:10px;
+    display:none;
+  }
+
+  .resultado-escaneo.visible{ display:block; }
+
+  .resultado-escaneo .etiqueta{
+    font-size:.82rem;
+    color:var(--azul-700);
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    margin-bottom:6px;
+  }
+
+  .resultado-escaneo .valor{
+    word-break: break-all;
+    font-size:1.05rem;
+    color:var(--gris-900);
+    margin-bottom:14px;
+  }
+
+  .resultado-escaneo .acciones{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .estado-mensaje{
+    text-align:center;
+    color:var(--gris-500);
+    font-size:.9rem;
+    margin-top:8px;
+  }
+
+  /* ---- Generador ---- */
+  .grid-generador{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:32px;
+  }
+
+  @media (max-width: 780px){
+    .grid-generador{ grid-template-columns: 1fr; }
+  }
+
+  .campo{
+    margin-bottom:18px;
+  }
+
+  .campo label{
+    display:block;
+    font-weight:600;
+    color:var(--azul-800);
+    margin-bottom:7px;
+    font-size:.95rem;
+  }
+
+  .campo .ayuda{
+    font-size:.8rem;
+    color:var(--gris-500);
+    margin-top:5px;
+  }
+
+  input[type="text"], input[type="url"], textarea{
+    width:100%;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1.5px solid var(--azul-200);
+    font-family:'Josefin Sans', sans-serif;
+    font-size:1rem;
+    background:var(--azul-50);
+    color:var(--gris-900);
+    outline:none;
+    transition:border-color .15s ease;
+  }
+
+  input[type="text"]:focus, input[type="url"]:focus, textarea:focus{
+    border-color:var(--azul-500);
+    background:#fff;
+  }
+
+  .fila-colores{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+
+  .campo-color{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:6px;
+  }
+
+  .campo-color label{ margin-bottom:0; }
+
+  input[type="color"]{
+    width:56px;
+    height:40px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:none;
+    padding:0;
+    border:1.5px solid var(--azul-200);
+  }
+
+  .campo-checkbox{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:6px;
+  }
+
+  .campo-checkbox input{
+    width:20px;
+    height:20px;
+    accent-color: var(--azul-600);
+    cursor:pointer;
+  }
+
+  .campo-checkbox label{
+    margin-bottom:0;
+    font-weight:500;
+    color:var(--gris-900);
+    cursor:pointer;
+  }
+
+  .zona-logo{
+    border:2px dashed var(--azul-200);
+    border-radius:14px;
+    padding:16px;
+    text-align:center;
+    cursor:pointer;
+    background:var(--azul-50);
+    transition:border-color .15s ease;
+  }
+  .zona-logo:hover{ border-color:var(--azul-500); }
+
+  .zona-logo img{
+    max-height:60px;
+    margin-top:8px;
+    border-radius:8px;
+  }
+
+  .quitar-logo{
+    display:inline-block;
+    margin-top:8px;
+    font-size:.82rem;
+    color:#c0392b;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+
+  /* Vista previa */
+  .previsualizacion{
+    position:sticky;
+    top:20px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    background: linear-gradient(160deg, var(--azul-50), #ffffff);
+    border-radius:18px;
+    padding:26px;
+    border:1.5px solid var(--azul-100);
+  }
+
+  .previsualizacion h3{
+    color:var(--azul-800);
+    margin-top:0;
+    font-size:1.15rem;
+  }
+
+  #canvas-final{
+    max-width:100%;
+    border-radius:14px;
+    box-shadow: 0 8px 24px rgba(20,71,163,0.18);
+    background:#fff;
+  }
+
+  .previsualizacion .acciones-qr{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-top:20px;
+  }
+
+  .aviso-copiado{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--azul-800);
+    color:#fff;
+    padding:12px 22px;
+    border-radius:999px;
+    font-weight:600;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    opacity:0;
+    pointer-events:none;
+    transition:all .3s ease;
+    z-index:999;
+  }
+
+  .aviso-copiado.visible{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+
+  .campo-obligatorio::after{
+    content:" *";
+    color:#c0392b;
+  }
+
+  ::selection{ background:var(--azul-200); }
+</style>
+</head>
+<body>
+
+<div class="contenedor">
+
+  <header class="app-header">
+    <h1>Escenar o Hacer QR</h1>
+    <p>Escanea códigos QR o crea los tuyos, decorados y a tu gusto</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn activo" data-tab="escanear">Escanear un QR</button>
+    <button class="tab-btn" data-tab="crear">Crear mi QR</button>
+  </div>
+
+  <!-- ============ PANEL ESCANEAR ============ -->
+  <section class="panel activo" id="panel-escanear">
+    <div class="tarjeta">
+      <h2>Escanear código QR</h2>
+      <p class="subtexto">Abre tu cámara o sube una imagen que contenga un código QR.</p>
+
+      <div class="opciones-escaneo">
+        <button class="boton boton-primario" id="btn-abrir-camara">Abrir cámara</button>
+        <button class="boton boton-secundario" id="btn-detener-camara" style="display:none;">Detener cámara</button>
+        <button class="boton boton-secundario" id="btn-subir-imagen">Subir imagen</button>
+        <input type="file" id="input-imagen-qr" accept="image/*">
+      </div>
+
+      <div id="video-contenedor">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="marco-escaneo"></div>
+      </div>
+      <canvas id="canvas-escaneo" style="display:none;"></canvas>
+
+      <p class="estado-mensaje" id="mensaje-escaneo">Elige una opción para comenzar a escanear.</p>
+
+      <div class="resultado-escaneo" id="resultado-escaneo">
+        <div class="etiqueta">Contenido detectado</div>
+        <div class="valor" id="valor-resultado"></div>
+        <div class="acciones">
+          <button class="boton boton-primario" id="btn-abrir-enlace">Abrir en nueva ventana</button>
+          <button class="boton boton-secundario" id="btn-copiar-enlace">Copiar enlace</button>
+          <button class="boton boton-fantasma" id="btn-escanear-otro">Escanear otro</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL CREAR ============ -->
+  <section class="panel" id="panel-crear">
+    <div class="tarjeta">
+      <h2>Crea tu código QR</h2>
+      <p class="subtexto">Personalízalo con colores, logo y nombre. Verás los cambios en tiempo real.</p>
+
+      <div class="grid-generador">
+
+        <!-- Columna de opciones -->
+        <div>
+          <div class="campo">
+            <label class="campo-obligatorio" for="input-nombre-qr">Nombre de tu QR</label>
+            <input type="text" id="input-nombre-qr" placeholder="Ej: Mi tienda, Wifi de casa, Portafolio...">
+            <div class="ayuda">Este nombre se usará para guardar el archivo. Tú decides si también aparece dentro del diseño.</div>
+          </div>
+
+          <div class="campo-checkbox">
+            <input type="checkbox" id="check-mostrar-nombre">
+            <label for="check-mostrar-nombre">Mostrar este nombre debajo del código QR</label>
+          </div>
+
+          <div class="campo" style="margin-top:20px;">
+            <label for="input-contenido-qr">Contenido del QR (enlace o texto)</label>
+            <textarea id="input-contenido-qr" rows="3" placeholder="https://tu-enlace.com o cualquier texto"></textarea>
+          </div>
+
+          <div class="campo">
+            <label>Colores</label>
+            <div class="fila-colores">
+              <div class="campo-color">
+                <label for="color-puntos">Color del código</label>
+                <input type="color" id="color-puntos" value="#1447a3">
+              </div>
+              <div class="campo-color">
+                <label for="color-fondo">Color de fondo</label>
+                <input type="color" id="color-fondo" value="#ffffff">
+              </div>
+              <div class="campo-color">
+                <label for="color-marco">Color del marco</label>
+                <input type="color" id="color-marco" value="#e7f1ff">
+              </div>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label>Logo en el centro (opcional)</label>
+            <div class="zona-logo" id="zona-logo">
+              <span id="texto-zona-logo">Haz clic para subir una imagen 🖼️</span>
+              <input type="file" id="input-logo-qr" accept="image/*">
+              <div id="vista-logo"></div>
+              <span class="quitar-logo" id="quitar-logo" style="display:none;">Quitar logo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna de vista previa -->
+        <div class="previsualizacion">
+          <h3>Vista previa en tiempo real</h3>
+          <canvas id="canvas-final" width="360" height="440"></canvas>
+
+          <div class="acciones-qr">
+            <button class="boton boton-primario" id="btn-descargar-qr">⬇Descargar imagen</button>
+            <button class="boton boton-secundario" id="btn-copiar-qr">Copiar imagen</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="div-qr-temporal" style="position:absolute; left:-9999px; top:-9999px;"></div>
+<div class="aviso-copiado" id="aviso-copiado">Copiado ✔️</div>
+
+<script>
+/* ==================================================
+   NAVEGACIÓN ENTRE PESTAÑAS
+================================================== */
+const botonesTab = document.querySelectorAll('.tab-btn');
+const paneles = document.querySelectorAll('.panel');
+
+botonesTab.forEach(btn => {
+  btn.addEventListener('click', () => {
+    botonesTab.forEach(b => b.classList.remove('activo'));
+    paneles.forEach(p => p.classList.remove('activo'));
+    btn.classList.add('activo');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('activo');
+    if (btn.dataset.tab !== 'escanear') detenerCamara();
+  });
+});
+
+function mostrarAviso(texto){
+  const aviso = document.getElementById('aviso-copiado');
+  aviso.textContent = texto;
+  aviso.classList.add('visible');
+  setTimeout(() => aviso.classList.remove('visible'), 2200);
+}
+
+/* ==================================================
+   ESCÁNER DE QR
+================================================== */
+const video = document.getElementById('video');
+const videoContenedor = document.getElementById('video-contenedor');
+const canvasEscaneo = document.getElementById('canvas-escaneo');
+const ctxEscaneo = canvasEscaneo.getContext('2d', { willReadFrequently: true });
+const mensajeEscaneo = document.getElementById('mensaje-escaneo');
+const resultadoEscaneo = document.getElementById('resultado-escaneo');
+const valorResultado = document.getElementById('valor-resultado');
+
+let streamCamara = null;
+let animacionEscaneo = null;
+let escaneando = false;
+
+document.getElementById('btn-abrir-camara').addEventListener('click', iniciarCamara);
+document.getElementById('btn-detener-camara').addEventListener('click', detenerCamara);
+document.getElementById('btn-subir-imagen').addEventListener('click', () => {
+  document.getElementById('input-imagen-qr').click();
+});
+document.getElementById('input-imagen-qr').addEventListener('change', manejarImagenSubida);
+document.getElementById('btn-escanear-otro').addEventListener('click', () => {
+  resultadoEscaneo.classList.remove('visible');
+  mensajeEscaneo.textContent = 'Elige una opción para comenzar a escanear.';
+});
+
+async function iniciarCamara(){
+  try{
+    streamCamara = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }
+    });
+    video.srcObject = streamCamara;
+    videoContenedor.classList.add('visible');
+    document.getElementById('btn-abrir-camara').style.display = 'none';
+    document.getElementById('btn-detener-camara').style.display = 'inline-flex';
+    resultadoEscaneo.classList.remove('visible');
+    mensajeEscaneo.textContent = 'Apunta la cámara hacia el código QR...';
+    escaneando = true;
+    requestAnimationFrame(bucleEscaneo);
+  }catch(err){
+    mensajeEscaneo.textContent = 'No se pudo acceder a la cámara. Revisa los permisos del navegador.';
+  }
+}
+
+function detenerCamara(){
+  escaneando = false;
+  if (animacionEscaneo) cancelAnimationFrame(animacionEscaneo);
+  if (streamCamara){
+    streamCamara.getTracks().forEach(t => t.stop());
+    streamCamara = null;
+  }
+  videoContenedor.classList.remove('visible');
+  document.getElementById('btn-abrir-camara').style.display = 'inline-flex';
+  document.getElementById('btn-detener-camara').style.display = 'none';
+}
+
+function bucleEscaneo(){
+  if (!escaneando) return;
+
+  if (video.readyState === video.HAVE_ENOUGH_DATA){
+    canvasEscaneo.width = video.videoWidth;
+    canvasEscaneo.height = video.videoHeight;
+    ctxEscaneo.drawImage(video, 0, 0, canvasEscaneo.width, canvasEscaneo.height);
+    const datosImagen = ctxEscaneo.getImageData(0, 0, canvasEscaneo.width, canvasEscaneo.height);
+    const codigo = jsQR(datosImagen.data, datosImagen.width, datosImagen.height, {
+      inversionAttempts: 'dontInvert'
+    });
+
+    if (codigo && codigo.data){
+      mostrarResultadoEscaneo(codigo.data);
+      detenerCamara();
+      return;
+    }
+  }
+  animacionEscaneo = requestAnimationFrame(bucleEscaneo);
+}
+
+function manejarImagenSubida(e){
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+
+  const lector = new FileReader();
+  lector.onload = (evt) => {
+    const img = new Image();
+    img.onload = () => {
+      canvasEscaneo.width = img.width;
+      canvasEscaneo.height = img.height;
+      ctxEscaneo.drawImage(img, 0, 0);
+      const datosImagen = ctxEscaneo.getImageData(0, 0, img.width, img.height);
+      const codigo = jsQR(datosImagen.data, datosImagen.width, datosImagen.height);
+
+      if (codigo && codigo.data){
+        mostrarResultadoEscaneo(codigo.data);
+      } else {
+        mensajeEscaneo.textContent = 'No se encontró ningún código QR en esa imagen. Intenta con otra.';
+        resultadoEscaneo.classList.remove('visible');
+      }
+    };
+    img.src = evt.target.result;
+  };
+  lector.readAsDataURL(archivo);
+  e.target.value = '';
+}
+
+function mostrarResultadoEscaneo(texto){
+  valorResultado.textContent = texto;
+  resultadoEscaneo.classList.add('visible');
+  mensajeEscaneo.textContent = '¡Código detectado! 🎉';
+
+  const pareceUrl = /^https?:\/\//i.test(texto);
+  const btnAbrir = document.getElementById('btn-abrir-enlace');
+  btnAbrir.style.display = pareceUrl ? 'inline-flex' : 'none';
+
+  btnAbrir.onclick = () => window.open(texto, '_blank');
+  document.getElementById('btn-copiar-enlace').onclick = () => {
+    navigator.clipboard.writeText(texto).then(() => mostrarAviso('Enlace copiado ✔️'));
+  };
+}
+
+/* ==================================================
+   GENERADOR DE QR PERSONALIZADO
+================================================== */
+const inputNombre = document.getElementById('input-nombre-qr');
+const checkMostrarNombre = document.getElementById('check-mostrar-nombre');
+const inputContenido = document.getElementById('input-contenido-qr');
+const colorPuntos = document.getElementById('color-puntos');
+const colorFondo = document.getElementById('color-fondo');
+const colorMarco = document.getElementById('color-marco');
+const zonaLogo = document.getElementById('zona-logo');
+const inputLogo = document.getElementById('input-logo-qr');
+const vistaLogo = document.getElementById('vista-logo');
+const textoZonaLogo = document.getElementById('texto-zona-logo');
+const quitarLogoBtn = document.getElementById('quitar-logo');
+const canvasFinal = document.getElementById('canvas-final');
+const ctxFinal = canvasFinal.getContext('2d');
+const divTemporal = document.getElementById('div-qr-temporal');
+
+let imagenLogo = null;
+let temporizadorRegenerar = null;
+
+zonaLogo.addEventListener('click', (e) => {
+  if (e.target !== quitarLogoBtn) inputLogo.click();
+});
+
+inputLogo.addEventListener('change', (e) => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  const lector = new FileReader();
+  lector.onload = (evt) => {
+    const img = new Image();
+    img.onload = () => {
+      imagenLogo = img;
+      vistaLogo.innerHTML = '';
+      const miniatura = document.createElement('img');
+      miniatura.src = evt.target.result;
+      vistaLogo.appendChild(miniatura);
+      textoZonaLogo.style.display = 'none';
+      quitarLogoBtn.style.display = 'inline-block';
+      regenerarQR();
+    };
+    img.src = evt.target.result;
+  };
+  lector.readAsDataURL(archivo);
+});
+
+quitarLogoBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  imagenLogo = null;
+  vistaLogo.innerHTML = '';
+  textoZonaLogo.style.display = 'inline';
+  quitarLogoBtn.style.display = 'none';
+  inputLogo.value = '';
+  regenerarQR();
+});
+
+[inputNombre, checkMostrarNombre, inputContenido, colorPuntos, colorFondo, colorMarco].forEach(el => {
+  const evento = (el.type === 'checkbox' || el.type === 'color') ? 'input' : 'input';
+  el.addEventListener(evento, () => {
+    clearTimeout(temporizadorRegenerar);
+    temporizadorRegenerar = setTimeout(regenerarQR, 150);
+  });
+});
+
+function regenerarQR(){
+  const contenido = inputContenido.value.trim() || 'https://ejemplo.com';
+  const nombre = inputNombre.value.trim();
+  const mostrarNombre = checkMostrarNombre.checked && nombre.length > 0;
+
+  divTemporal.innerHTML = '';
+
+  const tamanoQR = 300;
+  new QRCode(divTemporal, {
+    text: contenido,
+    width: tamanoQR,
+    height: tamanoQR,
+    colorDark: colorPuntos.value,
+    colorLight: colorFondo.value,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  setTimeout(() => dibujarCanvasFinal(mostrarNombre, nombre, tamanoQR), 60);
+}
+
+function dibujarCanvasFinal(mostrarNombre, nombre, tamanoQR){
+  const fuenteQR = divTemporal.querySelector('img') || divTemporal.querySelector('canvas');
+  if (!fuenteQR) return;
+
+  const margen = 30;
+  const alturaTexto = mostrarNombre ? 50 : 0;
+  const anchoTotal = tamanoQR + margen * 2;
+  const altoTotal = tamanoQR + margen * 2 + alturaTexto;
+
+  canvasFinal.width = anchoTotal;
+  canvasFinal.height = altoTotal;
+
+  // Fondo decorativo con marco
+  ctxFinal.fillStyle = colorMarco.value;
+  redondearRectangulo(ctxFinal, 0, 0, anchoTotal, altoTotal, 24);
+  ctxFinal.fill();
+
+  // Fondo blanco/color del QR
+  ctxFinal.fillStyle = colorFondo.value;
+  redondearRectangulo(ctxFinal, margen - 12, margen - 12, tamanoQR + 24, tamanoQR + 24, 16);
+  ctxFinal.fill();
+
+  // Dibujar el QR
+  const dibujarQR = () => {
+    ctxFinal.drawImage(fuenteQR, margen, margen, tamanoQR, tamanoQR);
+
+    // Logo centrado
+    if (imagenLogo){
+      const tamanoLogo = tamanoQR * 0.22;
+      const x = margen + (tamanoQR - tamanoLogo) / 2;
+      const y = margen + (tamanoQR - tamanoLogo) / 2;
+
+      ctxFinal.fillStyle = '#ffffff';
+      ctxFinal.beginPath();
+      ctxFinal.arc(x + tamanoLogo/2, y + tamanoLogo/2, tamanoLogo/2 + 8, 0, Math.PI * 2);
+      ctxFinal.fill();
+
+      ctxFinal.save();
+      ctxFinal.beginPath();
+      ctxFinal.arc(x + tamanoLogo/2, y + tamanoLogo/2, tamanoLogo/2, 0, Math.PI * 2);
+      ctxFinal.closePath();
+      ctxFinal.clip();
+      ctxFinal.drawImage(imagenLogo, x, y, tamanoLogo, tamanoLogo);
+      ctxFinal.restore();
+    }
+
+    // Nombre debajo
+    if (mostrarNombre){
+      ctxFinal.fillStyle = '#0b1e3d';
+      ctxFinal.font = '600 22px "Josefin Sans", sans-serif';
+      ctxFinal.textAlign = 'center';
+      ctxFinal.textBaseline = 'middle';
+      ctxFinal.fillText(
+        recortarTexto(nombre, 28),
+        anchoTotal / 2,
+        margen + tamanoQR + alturaTexto / 2
+      );
+    }
+  };
+
+  if (fuenteQR.tagName === 'IMG' && !fuenteQR.complete){
+    fuenteQR.onload = dibujarQR;
+  } else {
+    dibujarQR();
+  }
+}
+
+function redondearRectangulo(ctx, x, y, ancho, alto, radio){
+  ctx.beginPath();
+  ctx.moveTo(x + radio, y);
+  ctx.arcTo(x + ancho, y, x + ancho, y + alto, radio);
+  ctx.arcTo(x + ancho, y + alto, x, y + alto, radio);
+  ctx.arcTo(x, y + alto, x, y, radio);
+  ctx.arcTo(x, y, x + ancho, y, radio);
+  ctx.closePath();
+}
+
+function recortarTexto(texto, limite){
+  return texto.length > limite ? texto.slice(0, limite - 1) + '…' : texto;
+}
+
+/* Descargar y copiar */
+document.getElementById('btn-descargar-qr').addEventListener('click', () => {
+  const nombre = inputNombre.value.trim();
+  if (!nombre){
+    inputNombre.focus();
+    inputNombre.style.borderColor = '#c0392b';
+    mostrarAviso('Ponle un nombre a tu QR primero 📝');
+    setTimeout(() => inputNombre.style.borderColor = '', 1500);
+    return;
+  }
+  const enlace = document.createElement('a');
+  enlace.download = nombreArchivoSeguro(nombre) + '.png';
+  enlace.href = canvasFinal.toDataURL('image/png');
+  enlace.click();
+});
+
+document.getElementById('btn-copiar-qr').addEventListener('click', async () => {
+  const nombre = inputNombre.value.trim();
+  if (!nombre){
+    inputNombre.focus();
+    inputNombre.style.borderColor = '#c0392b';
+    mostrarAviso('Ponle un nombre a tu QR primero 📝');
+    setTimeout(() => inputNombre.style.borderColor = '', 1500);
+    return;
+  }
+  try{
+    canvasFinal.toBlob(async (blob) => {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      mostrarAviso('Imagen copiada ✔️');
+    });
+  }catch(err){
+    mostrarAviso('Tu navegador no permite copiar la imagen. Usa "Descargar".');
+  }
+});
+
+function nombreArchivoSeguro(texto){
+  return texto
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9\- ]/g, '')
+    .trim()
+    .replace(/\s+/g, '-') || 'mi-codigo-qr';
+}
+
+/* Generar QR inicial de ejemplo */
+window.addEventListener('load', () => {
+  inputContenido.value = 'https://www.ejemplo.com';
+  regenerarQR();
+});
+</script>
+
+</body>
+</html>
+
